@@ -1,0 +1,24 @@
+# Environment variables & API keys
+.ENV
+.env
+
+# Large model weights & datasets
+*.pth
+*.pt
+*.bin
+weights/
+groundingdino_swinb_cogcoor.pth
+
+# Generated outputs
+outputs/
+
+# Python bytecode & environments
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# IDE files
+.vscode/
+.idea/
