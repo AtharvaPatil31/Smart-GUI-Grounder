@@ -86,6 +86,18 @@ python app.py
 
 ---
 
+## 📌 Research Roadmap & Releases
+
+| Tag | Milestone | Description | Status |
+|---|---|---|---|
+| `v0.1.0` | **Prototype Working** | Initial working prototype for full-desktop VLM grounding. | ✅ Released |
+| `v0.2.0` | **AutoFocus** | Taskbar region cropping & normalized coordinate scaling parser. | ✅ Released |
+| `v0.3.0` | **GroundingDINO** | Open-vocabulary object detection pipeline integration. | 🔄 Upcoming |
+| `v0.4.0` | **OS-Atlas** | GUI-focused fine-tuned foundation model support. | 🔄 Upcoming |
+
+---
+
 ## 📄 License
 
 MIT License
+
