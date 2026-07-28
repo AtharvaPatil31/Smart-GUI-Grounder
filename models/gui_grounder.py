@@ -17,7 +17,7 @@ class GUIGrounder:
         with open(image_path, "rb") as image:
             return base64.b64encode(image.read()).decode("utf-8")
 
-    def _run_model(self, image_path, instruction):
+    def _run_model(self, image_path, instruction, crop=False):
 
         img = Image.open(image_path)
 
@@ -34,7 +34,36 @@ class GUIGrounder:
         with open("prompts/grounding.txt", "r", encoding="utf-8") as f:
             system_prompt = f.read()
 
-        user_prompt = f"""
+        if crop:
+
+            user_prompt = f"""
+The image is a ZOOMED-IN crop.
+
+The requested object is guaranteed to be inside this crop.
+
+Your task is ONLY to refine the previous prediction.
+
+Target:
+{instruction}
+
+IMPORTANT:
+- Do NOT search outside this crop.
+- Think carefully.
+- Return the CENTER of the object.
+- Coordinates must be NORMALIZED from 0 to 1000 relative to THIS crop ONLY.
+
+Output:
+
+x,y
+
+No explanations.
+No markdown.
+No extra text.
+"""
+
+        else:
+
+            user_prompt = f"""
 User instruction:
 
 {instruction}
@@ -44,17 +73,22 @@ IMPORTANT:
 1. Carefully inspect the image.
 2. Find the requested UI element.
 3. Think carefully before answering.
-4. Coordinates MUST be in 0-1000 normalized scale (where 0,0 is top-left and 1000,1000 is bottom-right of THIS image).
-5. Never use the original desktop resolution.
-6. Return the CENTER of the icon.
+4. Coordinates MUST be NORMALIZED from 0 to 1000.
+5. (0,0) is the TOP-LEFT of THIS IMAGE.
+6. (1000,1000) is the BOTTOM-RIGHT of THIS IMAGE.
+7. Return the CENTER of the requested object.
 
-Return ONLY:
+Output:
 
 x,y
 
 Example:
 
-142,380
+532,812
+
+No explanations.
+No markdown.
+No extra text.
 """
 
         response = self.client.chat.completions.create(
@@ -96,7 +130,15 @@ Example:
         return content
 
     def ground(self, image_path, instruction):
-        return self._run_model(image_path, instruction)
+        return self._run_model(
+            image_path=image_path,
+            instruction=instruction,
+            crop=False,
+        )
 
     def ground_crop(self, image_path, instruction):
-        return self._run_model(image_path, instruction)
+        return self._run_model(
+            image_path=image_path,
+            instruction=instruction,
+            crop=True,
+        )

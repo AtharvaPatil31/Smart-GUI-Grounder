@@ -1,6 +1,6 @@
 from screen.screenshot import capture_screenshot
 from models.gui_grounder import GUIGrounder
-from grounding.parser import parse_coordinates
+from grounding.autofocus import refine_prediction
 from utils.draw import draw_prediction
 from utils.taskbar_crop import crop_taskbar
 from PIL import Image
@@ -16,7 +16,7 @@ def main():
     print("\n📸 Taking Screenshot...")
     image = capture_screenshot()
 
-    # Show screenshot size
+    # Screenshot Size
     img = Image.open(image)
     print(f"📐 Screenshot Size: {img.size}")
 
@@ -33,28 +33,36 @@ def main():
     # Load Vision Model
     grounder = GUIGrounder()
 
-    print("\n🤖 Searching inside taskbar...")
+    print("\n🤖 Running First Pass...")
 
-    result = grounder.ground(taskbar_image, instruction)
+    result = grounder.ground(
+        taskbar_image,
+        instruction
+    )
 
     print("\n==============================")
-    print("RAW MODEL RESPONSE")
+    print("FIRST PASS OUTPUT")
     print("==============================")
     print(result)
 
     try:
 
-        x, y = parse_coordinates(
-    result,
-    taskbar_image
-)
+        print("\n🔍 Running AutoFocus...")
 
-        print(f"\n📍 Crop Coordinates : ({x}, {y})")
+        x, y = refine_prediction(
+            grounder,
+            taskbar_image,
+            instruction,
+            result
+        )
 
+        print(f"\n📍 Refined Taskbar Coordinates : ({x}, {y})")
+
+        # Convert to full screen coordinates
         final_x = x
         final_y = y + offset_y
 
-        print(f"📍 Screen Coordinates : ({final_x}, {final_y})")
+        print(f"📍 Final Screen Coordinates : ({final_x}, {final_y})")
 
         width, height = img.size
 
@@ -63,7 +71,7 @@ def main():
             print(f"Image Size : ({width}, {height})")
             return
 
-        print("\n🎯 Drawing prediction...")
+        print("\n🎯 Drawing Prediction...")
 
         output = draw_prediction(
             image,
@@ -71,7 +79,7 @@ def main():
             final_y
         )
 
-        print("✅ Draw function executed.")
+        print("✅ Prediction drawn successfully.")
         print(f"📁 Saved to: {output}")
 
     except Exception as e:

@@ -1,6 +1,9 @@
 from PIL import Image
 import os
 
+# Crop bottom ~280 pixels (good for 1080p screens)
+TASKBAR_HEIGHT = 280
+
 
 def crop_taskbar(image_path):
 
@@ -8,8 +11,7 @@ def crop_taskbar(image_path):
 
     width, height = image.size
 
-    # Bottom 18% of the screen
-    top = int(height * 0.82)
+    top = max(0, height - TASKBAR_HEIGHT)
 
     crop = image.crop((0, top, width, height))
 
@@ -18,5 +20,7 @@ def crop_taskbar(image_path):
     crop_path = "outputs/taskbar.png"
 
     crop.save(crop_path)
+
+    print(f"\nTaskbar Crop Size : {crop.size}")
 
     return crop_path, top
