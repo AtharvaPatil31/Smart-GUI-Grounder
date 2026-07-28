@@ -1,9 +1,11 @@
+from PIL import Image
+
 from screen.screenshot import capture_screenshot
 from models.gui_grounder import GUIGrounder
 from grounding.autofocus import refine_prediction
+from automation.mouse import move_and_click
 from utils.draw import draw_prediction
 from utils.taskbar_crop import crop_taskbar
-from PIL import Image
 
 
 def main():
@@ -18,7 +20,9 @@ def main():
 
     # Screenshot Size
     img = Image.open(image)
-    print(f"📐 Screenshot Size: {img.size}")
+    width, height = img.size
+
+    print(f"📐 Screenshot Size : ({width}, {height})")
 
     # User Instruction
     instruction = input("\n📝 Instruction: ")
@@ -27,15 +31,15 @@ def main():
     print("\n🖼️ Cropping Taskbar...")
     taskbar_image, offset_y = crop_taskbar(image)
 
-    print(f"Taskbar image : {taskbar_image}")
-    print(f"Taskbar offset: {offset_y}")
+    print(f"Taskbar Image  : {taskbar_image}")
+    print(f"Taskbar Offset : {offset_y}")
 
     # Load Vision Model
     grounder = GUIGrounder()
 
     print("\n🤖 Running First Pass...")
 
-    result = grounder.ground(
+    first_pass = grounder.ground(
         taskbar_image,
         instruction
     )
@@ -43,48 +47,96 @@ def main():
     print("\n==============================")
     print("FIRST PASS OUTPUT")
     print("==============================")
-    print(result)
+    print(first_pass)
 
     try:
 
-        print("\n🔍 Running AutoFocus...")
+        print("\n🔍 Running Multi-Stage AutoFocus...")
 
-        x, y = refine_prediction(
+        taskbar_x, taskbar_y, confidence, score = refine_prediction(
             grounder,
             taskbar_image,
             instruction,
-            result
+            first_pass
         )
 
-        print(f"\n📍 Refined Taskbar Coordinates : ({x}, {y})")
+        print("\n==============================")
+        print("FINAL TASKBAR COORDINATES")
+        print("==============================")
+        print(f"({taskbar_x}, {taskbar_y})")
 
-        # Convert to full screen coordinates
-        final_x = x
-        final_y = y + offset_y
+        # Convert to desktop coordinates
+        screen_x = taskbar_x
+        screen_y = taskbar_y + offset_y
 
-        print(f"📍 Final Screen Coordinates : ({final_x}, {final_y})")
+        print("\n==============================")
+        print("FINAL SCREEN COORDINATES")
+        print("==============================")
+        print(f"({screen_x}, {screen_y})")
 
-        width, height = img.size
+        print("\n==============================")
+        print("CONFIDENCE")
+        print("==============================")
+        print(f"Level : {confidence}")
+        print(f"Score : {score}%")
 
-        if not (0 <= final_x < width and 0 <= final_y < height):
-            print("\n❌ Coordinates are OUTSIDE the screenshot!")
-            print(f"Image Size : ({width}, {height})")
+        # Check bounds
+        if not (0 <= screen_x < width and 0 <= screen_y < height):
+            print("\n❌ Coordinates are outside the screenshot!")
             return
 
         print("\n🎯 Drawing Prediction...")
 
         output = draw_prediction(
             image,
-            final_x,
-            final_y
+            screen_x,
+            screen_y
         )
 
         print("✅ Prediction drawn successfully.")
         print(f"📁 Saved to: {output}")
 
+        # -------------------------------
+        # Automatic Mouse Click
+        # -------------------------------
+
+        if score >= 95:
+
+            print("\n🤖 High confidence detected.")
+            print("🖱 Auto-clicking in 2 seconds...")
+
+            import time
+            time.sleep(2)
+
+            move_and_click(
+                screen_x,
+                screen_y
+            )
+
+            print("✅ Click completed!")
+
+        else:
+
+            answer = input(
+                f"\nConfidence is {score}%. Click anyway? (y/n): "
+            )
+
+            if answer.lower() == "y":
+
+                move_and_click(
+                    screen_x,
+                    screen_y
+                )
+
+                print("✅ Click completed!")
+
+            else:
+
+                print("❌ Click cancelled.")
+
     except Exception as e:
 
-        print("\n❌ Error")
+        print("\n❌ ERROR")
         print(e)
 
 

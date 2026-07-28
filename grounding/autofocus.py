@@ -1,38 +1,49 @@
 from PIL import Image
 from grounding.parser import parse_coordinates
+from grounding.confidence import estimate_confidence
 import os
 
-CROP_SIZE = 500
+# Multi-stage crop sizes
+CROP_LEVELS = [
+    500,
+    250,
+    120,
+]
 
 
-def crop_around_prediction(image_path, x, y):
+def crop_around_prediction(image_path, x, y, crop_size):
 
     image = Image.open(image_path)
 
     width, height = image.size
 
-    # Create a padded image so the crop is always CROP_SIZE × CROP_SIZE
-    padded = Image.new(
-        "RGB",
-        (width + CROP_SIZE * 2, height + CROP_SIZE * 2),
-        (0, 0, 0),
-    )
+    half = crop_size // 2
 
-    padded.paste(image, (CROP_SIZE, CROP_SIZE))
+    left = x - half
+    top = y - half
 
-    # Shift coordinates because of padding
-    x += CROP_SIZE
-    y += CROP_SIZE
+    # Keep crop completely inside image
+    if left < 0:
+        left = 0
 
-    left = x - CROP_SIZE // 2
-    top = y - CROP_SIZE // 2
+    if top < 0:
+        top = 0
 
-    crop = padded.crop(
+    if left + crop_size > width:
+        left = max(0, width - crop_size)
+
+    if top + crop_size > height:
+        top = max(0, height - crop_size)
+
+    right = left + crop_size
+    bottom = top + crop_size
+
+    crop = image.crop(
         (
             left,
             top,
-            left + CROP_SIZE,
-            top + CROP_SIZE,
+            right,
+            bottom,
         )
     )
 
@@ -44,11 +55,7 @@ def crop_around_prediction(image_path, x, y):
 
     print(f"Crop Size : {crop.size}")
 
-    # Convert back to original image coordinates
-    offset_x = left - CROP_SIZE
-    offset_y = top - CROP_SIZE
-
-    return crop_path, offset_x, offset_y
+    return crop_path, left, top
 
 
 def refine_prediction(
@@ -58,40 +65,68 @@ def refine_prediction(
     coarse_result,
 ):
 
-    coarse_x, coarse_y = parse_coordinates(
+    # First prediction from taskbar
+    x, y = parse_coordinates(
         coarse_result,
         taskbar_image
     )
 
+    history = [(x, y)]
+
     print("\n==============================")
-    print("AUTOFOCUS")
+    print("MULTI-STAGE AUTOFOCUS")
     print("==============================")
-    print(f"Coarse Prediction : ({coarse_x}, {coarse_y})")
+    print(f"Initial Prediction : ({x}, {y})")
 
-    crop_path, offset_x, offset_y = crop_around_prediction(
-        taskbar_image,
-        coarse_x,
-        coarse_y
-    )
+    for stage, crop_size in enumerate(CROP_LEVELS, start=1):
 
-    print(f"Zoom Crop : {crop_path}")
+        print("\n--------------------------------")
+        print(f"Stage {stage}")
+        print(f"Crop Size : {crop_size}")
+        print("--------------------------------")
 
-    refined_result = grounder.ground_crop(
-        crop_path,
-        instruction
-    )
+        crop_path, crop_left, crop_top = crop_around_prediction(
+            taskbar_image,
+            x,
+            y,
+            crop_size
+        )
 
-    print("\nRefined Model Output:")
-    print(refined_result)
+        print(f"Crop Saved : {crop_path}")
 
-    crop_x, crop_y = parse_coordinates(
-        refined_result,
-        crop_path
-    )
+        refined_result = grounder.ground_crop(
+            crop_path,
+            instruction
+        )
 
-    final_x = crop_x + offset_x
-    final_y = crop_y + offset_y
+        print(f"\nStage {stage} Model Output:")
+        print(refined_result)
 
-    print(f"\nFinal Taskbar Coordinates : ({final_x}, {final_y})")
+        crop_x, crop_y = parse_coordinates(
+            refined_result,
+            crop_path
+        )
 
-    return final_x, final_y
+        # Convert back to original taskbar coordinates
+        x = crop_left + crop_x
+        y = crop_top + crop_y
+
+        history.append((x, y))
+
+        print(f"Updated Prediction : ({x}, {y})")
+
+    print("\n==============================")
+    print("FINAL REFINED PREDICTION")
+    print("==============================")
+    print(f"({x}, {y})")
+
+    # Estimate confidence
+    level, score = estimate_confidence(history)
+
+    print("\n==============================")
+    print("CONFIDENCE")
+    print("==============================")
+    print(f"Level : {level}")
+    print(f"Score : {score}%")
+
+    return x, y, level, score
