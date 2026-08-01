@@ -46,7 +46,7 @@ SmartGUIGrounder/
 ### 1. Prerequisites
 
 - Python 3.10+ installed
-- An OpenRouter API Key
+- Google Gemini API Key (or OpenRouter API Key)
 
 ### 2. Installation
 
@@ -61,10 +61,11 @@ pip install -r requirements.txt
 
 ### 3. Environment Setup
 
-Create a `.ENV` or `.env` file in the root directory with your OpenRouter API Key:
+Create a `.ENV` or `.env` file in the root directory with your API Key:
 
 ```env
-OPENROUTER_API_KEY=your_openrouter_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
+# OPENROUTER_API_KEY=your_openrouter_api_key_here
 ```
 
 ---

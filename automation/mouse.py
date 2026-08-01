@@ -2,7 +2,7 @@ import pyautogui
 
 
 pyautogui.FAILSAFE = True
-pyautogui.PAUSE = 0.2
+pyautogui.PAUSE = 0.05
 
 
 def move_mouse(x, y):
@@ -12,7 +12,7 @@ def move_mouse(x, y):
     pyautogui.moveTo(
         x,
         y,
-        duration=0.3
+        duration=0.1
     )
 
 

@@ -44,7 +44,7 @@ class AgentState:
 
         self.step_number = 0
 
-        self.max_steps = 30
+        self.max_steps = 15
 
         # -------------------------
         # Application Context
@@ -201,40 +201,14 @@ class AgentState:
 
             last = "None"
 
-        return f"""
-GOAL:
-{self.goal}
+        return f"""GOAL: {self.goal}
+STEP: {self.step_number}/{self.max_steps}
+LAST: {last}
+DONE: {completed}
+FAILED: {failed}
 
-CURRENT APPLICATION:
-{self.current_app}
-
-WINDOW TITLE:
-{self.window_title}
-
-STEP:
-{self.step_number}/{self.max_steps}
-
-LAST RESULT:
-{last}
-
-SCREEN OBSERVATION:
-{self.screen_summary or "Unknown"}
-
-SUCCESSFUL ACTIONS:
-{completed}
-
-FAILED ACTIONS:
-{failed}
-
-Think carefully.
-
-If the goal is already complete,
-respond with exactly
-
-FINISHED
-
-Otherwise return ONLY ONE next action.
-"""
+If goal is complete, respond: FINISHED
+Otherwise return ONE next action as JSON."""
 
     # ==========================================================
     # Debug

@@ -3,12 +3,13 @@ from grounding.parser import parse_coordinates
 from grounding.confidence import estimate_confidence
 import os
 
-# Multi-stage crop sizes
+# Single refinement stage — one crop is enough for accurate grounding
+# while being 3x faster than the old 3-stage pipeline.
 CROP_LEVELS = [
-    500,
-    250,
-    120,
+    300,
 ]
+
+os.makedirs("outputs", exist_ok=True)
 
 
 def crop_around_prediction(image_path, x, y, crop_size):
@@ -47,11 +48,9 @@ def crop_around_prediction(image_path, x, y, crop_size):
         )
     )
 
-    os.makedirs("outputs", exist_ok=True)
+    crop_path = "outputs/autofocus_crop.jpg"
 
-    crop_path = "outputs/autofocus_crop.png"
-
-    crop.save(crop_path)
+    crop.save(crop_path, quality=80, optimize=False)
 
     print(f"Crop Size : {crop.size}")
 
@@ -74,16 +73,13 @@ def refine_prediction(
     history = [(x, y)]
 
     print("\n==============================")
-    print("MULTI-STAGE AUTOFOCUS")
+    print("AUTOFOCUS REFINEMENT")
     print("==============================")
     print(f"Initial Prediction : ({x}, {y})")
 
     for stage, crop_size in enumerate(CROP_LEVELS, start=1):
 
-        print("\n--------------------------------")
-        print(f"Stage {stage}")
-        print(f"Crop Size : {crop_size}")
-        print("--------------------------------")
+        print(f"\n--- Stage {stage} (crop {crop_size}px) ---")
 
         crop_path, crop_left, crop_top = crop_around_prediction(
             taskbar_image,
@@ -92,15 +88,10 @@ def refine_prediction(
             crop_size
         )
 
-        print(f"Crop Saved : {crop_path}")
-
         refined_result = grounder.ground_crop(
             crop_path,
             instruction
         )
-
-        print(f"\nStage {stage} Model Output:")
-        print(refined_result)
 
         crop_x, crop_y = parse_coordinates(
             refined_result,
@@ -115,18 +106,11 @@ def refine_prediction(
 
         print(f"Updated Prediction : ({x}, {y})")
 
-    print("\n==============================")
-    print("FINAL REFINED PREDICTION")
-    print("==============================")
-    print(f"({x}, {y})")
+    print(f"\n✅ Final Prediction: ({x}, {y})")
 
     # Estimate confidence
     level, score = estimate_confidence(history)
 
-    print("\n==============================")
-    print("CONFIDENCE")
-    print("==============================")
-    print(f"Level : {level}")
-    print(f"Score : {score}%")
+    print(f"Confidence: {level} ({score}%)")
 
     return x, y, level, score
