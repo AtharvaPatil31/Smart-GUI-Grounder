@@ -16,7 +16,7 @@ from grounding.autofocus import refine_prediction
 from automation.actions import perform_action
 
 
-MAX_RETRIES = 3
+MAX_RETRIES = 2
 MIN_ACCEPT_SCORE = 50
 
 
@@ -54,6 +54,22 @@ class Executor:
                 confidence=100,
                 score=100,
                 message="Key pressed"
+            )
+
+        if action == "hotkey":
+
+            perform_action(
+                action="hotkey",
+                keys=parsed["keys"]
+            )
+
+            return ExecutionResult(
+                action=action,
+                target=target,
+                success=True,
+                confidence=100,
+                score=100,
+                message="Hotkey pressed"
             )
 
         if action == "scroll_up":
@@ -102,7 +118,7 @@ class Executor:
         # Screenshot
         # ------------------------
 
-        time.sleep(0.3)
+        time.sleep(0.15)
 
         image = capture_screenshot()
 
@@ -191,7 +207,7 @@ class Executor:
 
             perform_action(
                 action="wait",
-                seconds=0.2
+                seconds=0.5
             )
 
             perform_action(

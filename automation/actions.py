@@ -33,7 +33,7 @@ def perform_action(action, **kwargs):
             kwargs["y"]
         )
 
-        time.sleep(kwargs.get("wait", 0.4))
+        time.sleep(kwargs.get("wait", 0.2))
 
     elif action == "double_click":
 
@@ -42,7 +42,7 @@ def perform_action(action, **kwargs):
             kwargs["y"]
         )
 
-        time.sleep(kwargs.get("wait", 0.6))
+        time.sleep(kwargs.get("wait", 0.3))
 
     elif action == "right_click":
 
@@ -51,7 +51,7 @@ def perform_action(action, **kwargs):
             kwargs["y"]
         )
 
-        time.sleep(kwargs.get("wait", 0.4))
+        time.sleep(kwargs.get("wait", 0.2))
 
     elif action == "hover":
 
